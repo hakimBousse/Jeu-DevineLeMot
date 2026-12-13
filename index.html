@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Trio Chrono</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Concept : une seule colonne étroite façon appli mobile, passée de main en main.
+   Chaque écran est une étape du tour de jeu ; la carte et le chrono dominent l'écran de jeu. */
+:root {
+  --bg: #050c1d;
+  --bg-2: #0a1a3d;
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-2: rgba(255, 255, 255, 0.12);
+  --glass-3: rgba(255, 255, 255, 0.18);
+  --stroke: rgba(255, 255, 255, 0.22);
+  --fg: #ffffff;
+  --fg-soft: rgba(255, 255, 255, 0.74);
+  --fg-faint: rgba(255, 255, 255, 0.56);
+  --blue: #5aa2ff;
+  --go: #3ddc97;
+  --go-ink: #052a1b;
+  --warn: #ffb454;
+  --danger: #ff6b81;
+  --ink: #0a1a3d;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { background: var(--bg); height: 100%; }
+
+body {
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  color: var(--fg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(900px 600px at 12% 6%, rgba(45, 100, 220, 0.38), transparent 60%),
+    radial-gradient(800px 600px at 92% 98%, rgba(20, 60, 160, 0.42), transparent 60%),
+    linear-gradient(160deg, var(--bg-2) 0%, var(--bg) 100%);
+  background-attachment: fixed;
+  height: 100%;
+  overflow: hidden;
+  padding-block: 14px 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wrap { width: 100%; max-width: 520px; height: 100%; max-height: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+header.top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.brand { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
+.chip {
+  font-size: 13px; font-weight: 600; color: var(--fg-soft);
+  background: var(--glass-2); border: 1px solid var(--stroke);
+  padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+}
+
+.panel {
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  border-radius: 26px;
+  flex: 1; min-height: 0;
+  padding: 20px 18px 18px;
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+  box-shadow: 0 30px 80px rgba(2, 10, 35, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+/* Une page = un écran : le contenu défile au besoin, les boutons restent toujours visibles en bas */
+.page-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 18px; padding: 4px; margin: -4px; }
+.page-foot { flex: none; display: flex; flex-direction: column; gap: 10px; }
+#s-home .page-body { justify-content: center; }
+#s-words .field { flex: 1; min-height: 0; }
+#s-words textarea { flex: 1; min-height: 140px; resize: none; }
+.panel.enter { animation: enter 0.24s ease; }
+@keyframes enter { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+
+h1 { font-size: clamp(30px, 8vw, 38px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+h2 { font-size: clamp(24px, 6.5vw, 30px); font-weight: 650; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
+.lead { color: var(--fg-soft); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); }
+.center { text-align: center; }
+
+.field { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.field > label, .field > .lbl { font-size: 13px; font-weight: 500; color: var(--fg-soft); margin-left: 4px; }
+
+.seg { display: flex; gap: 8px; }
+.seg button {
+  flex: 1; font: inherit; font-size: 16px; font-weight: 600; color: var(--fg);
+  background: var(--glass-2); border: 1px solid transparent; border-radius: 13px;
+  padding: 13px 8px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+}
+.seg button:hover { background: var(--glass-3); }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+
+.team-input { position: relative; }
+.team-input .dot { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; border-radius: 50%; }
+input[type="text"] {
+  width: 100%; font: inherit; font-size: 17px; color: var(--fg);
+  background: var(--glass-2); border: 1px solid transparent; border-radius: 14px;
+  padding: 15px 16px 15px 40px; outline: none;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="text"]:focus { background: var(--glass-3); border-color: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14); }
+input::placeholder { color: var(--fg-faint); }
+
+.btn {
+  width: 100%; font: inherit; font-size: 18px; font-weight: 650; letter-spacing: -0.01em;
+  padding: 17px 20px; border: none; border-radius: 16px; cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-primary { background: #fff; color: var(--ink); box-shadow: 0 8px 24px rgba(2, 10, 35, 0.4); }
+.btn-go { background: var(--go); color: var(--go-ink); box-shadow: 0 8px 24px rgba(2, 10, 35, 0.4); }
+.btn-ghost { background: var(--glass-2); color: var(--fg); border: 1px solid var(--stroke); }
+.btn-text { background: none; color: var(--fg-faint); font-size: 14px; font-weight: 500; padding: 10px; }
+:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.75); outline-offset: 3px; }
+
+.page-foot .btn .hint { margin-left: 6px; font-size: 15px; color: var(--fg-soft); }
+.prose { display: flex; flex-direction: column; gap: 14px; color: var(--fg-soft); font-size: 16px; line-height: 1.5; }
+.prose b { color: var(--fg); font-weight: 600; }
+
+.team-badge { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; min-width: 0; }
+.team-badge .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.team-badge span:last-child { overflow-wrap: anywhere; }
+
+.bigtime { font-size: 64px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; }
+.bigtime small { font-size: 22px; font-weight: 600; color: var(--fg-soft); margin-left: 4px; letter-spacing: 0; }
+
+.scores { display: flex; flex-direction: column; gap: 8px; }
+.score-row {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  background: var(--glass); border: 1px solid var(--stroke); border-radius: 14px; padding: 12px 14px;
+}
+.score-row .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.score-row .name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.score-row .sub { font-size: 13px; color: var(--fg-faint); font-variant-numeric: tabular-nums; }
+.score-row .pts { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.score-row .gain { color: var(--go); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.score-row.first { border-color: rgba(255, 255, 255, 0.55); background: var(--glass-2); }
+.score-row .rank { width: 22px; font-weight: 700; color: var(--fg-faint); font-variant-numeric: tabular-nums; }
+
+/* Écran de jeu */
+.play-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.ring { position: relative; width: 108px; height: 108px; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { fill: none; stroke: var(--glass-3); stroke-width: 8; }
+.ring .bar { fill: none; stroke: var(--blue); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 339.292; stroke-dashoffset: 0; transition: stroke 0.2s ease; }
+.ring.low .bar { stroke: var(--warn); }
+.ring.crit .bar { stroke: var(--danger); }
+.ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.ring.crit .num { color: var(--danger); }
+
+.card {
+  flex: 1; min-height: 150px; display: grid; place-items: center; text-align: center; padding: 26px 18px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 24px;
+  box-shadow: 0 18px 50px rgba(2, 10, 35, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.card .word { font-size: clamp(34px, 10vw, 54px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+.card.pop { animation: pop 0.22s ease; }
+@keyframes pop { from { transform: scale(0.96); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+
+.actions { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.actions.two { grid-template-columns: 1fr 1fr; }
+.actions .btn { padding-block: 20px; }
+.meta { display: flex; justify-content: space-between; gap: 12px; color: var(--fg-faint); font-size: 14px; }
+
+.words { display: flex; flex-wrap: wrap; gap: 8px; }
+.word-chip {
+  font: inherit; font-size: 15px; font-weight: 500; color: var(--fg);
+  background: var(--glass-2); border: 1px solid var(--stroke); border-radius: 999px; padding: 8px 14px;
+  overflow-wrap: anywhere; text-align: left;
+}
+button.word-chip { cursor: pointer; }
+button.word-chip:hover { background: var(--glass-3); }
+button.word-chip::after { content: " ×"; color: var(--fg-faint); }
+.hint { color: var(--fg-faint); font-size: 13px; }
+
+.trophy { font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--warn); }
+
+textarea {
+  width: 100%; min-height: 120px; resize: vertical; font: inherit; font-size: 16px; line-height: 1.45; color: var(--fg);
+  background: var(--glass-2); border: 1px solid transparent; border-radius: 14px; padding: 14px 16px; outline: none;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+textarea:focus { background: var(--glass-3); border-color: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14); }
+textarea::placeholder { color: var(--fg-faint); }
+.warn { color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card.pop, .panel.enter { animation: none; }
+  .btn, .ring .bar { transition: none; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Trio Chrono</div>
+    <div class="chip" id="round-chip" hidden></div>
+  </header>
+
+  <!-- Accueil -->
+  <section class="panel" id="s-home">
+    <div class="page-body">
+      <div>
+        <div class="eyebrow">Jeu d'équipes · 3 manches</div>
+        <h1>Fais deviner le plus de cartes avant la fin du chrono.</h1>
+      </div>
+      <p class="lead">Les mêmes cartes reviennent trois fois, avec des règles de plus en plus dures : parler, un seul mot, puis mime.</p>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-new" type="button">Nouvelle partie</button>
+      <button class="btn btn-ghost" id="btn-open-words" type="button">Ajouter mes mots<span class="hint" id="mine-badge"></span></button>
+      <button class="btn btn-ghost" id="btn-open-rules" type="button">Règles du jeu</button>
+    </div>
+  </section>
+
+  <!-- Équipes -->
+  <section class="panel" id="s-teams" hidden>
+    <div class="page-body">
+      <div>
+        <div class="eyebrow">Étape 1 sur 2</div>
+        <h2>Qui joue ?</h2>
+      </div>
+      <div class="field">
+        <span class="lbl">Nombre d'équipes</span>
+        <div class="seg" id="seg-teams" role="group" aria-label="Nombre d'équipes">
+          <button type="button" data-v="2" aria-pressed="true">2</button>
+          <button type="button" data-v="3" aria-pressed="false">3</button>
+          <button type="button" data-v="4" aria-pressed="false">4</button>
+        </div>
+      </div>
+      <div class="field" id="team-names"></div>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-teams-next" type="button">Suivant</button>
+      <button class="btn btn-ghost" id="btn-teams-back" type="button">Retour</button>
+    </div>
+  </section>
+
+  <!-- Réglages -->
+  <section class="panel" id="s-options" hidden>
+    <div class="page-body">
+      <div>
+        <div class="eyebrow">Étape 2 sur 2</div>
+        <h2>Réglages de la partie</h2>
+      </div>
+      <div class="field">
+        <span class="lbl">Cartes dans la partie</span>
+        <div class="seg" id="seg-cards" role="group" aria-label="Nombre de cartes">
+          <button type="button" data-v="20" aria-pressed="false">20</button>
+          <button type="button" data-v="30" aria-pressed="true">30</button>
+          <button type="button" data-v="40" aria-pressed="false">40</button>
+          <button type="button" data-v="60" aria-pressed="false">60</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Durée d'un tour</span>
+        <div class="seg" id="seg-time" role="group" aria-label="Durée d'un tour">
+          <button type="button" data-v="30" aria-pressed="true">30 s</button>
+          <button type="button" data-v="45" aria-pressed="false">45 s</button>
+          <button type="button" data-v="60" aria-pressed="false">60 s</button>
+        </div>
+      </div>
+      <p class="hint warn" id="src-hint" aria-live="polite" hidden></p>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-start" type="button">Lancer la partie</button>
+      <button class="btn btn-ghost" id="btn-options-back" type="button">Retour</button>
+    </div>
+  </section>
+
+  <!-- Mes mots -->
+  <section class="panel" id="s-words" hidden>
+    <div class="page-body">
+      <div>
+        <div class="eyebrow">Cartes en plus</div>
+        <h2>Mes mots</h2>
+      </div>
+      <p class="lead">Tes mots rejoignent la liste du jeu (noms, verbes, personnages, lieux, expressions). Le tirage au sort décide ce qui sort, avec plus de chances pour les tiens.</p>
+      <div class="field">
+        <label for="custom-words">Colle tes mots, un par ligne ou séparés par des virgules</label>
+        <textarea id="custom-words" spellcheck="false" placeholder="Zinédine Zidane&#10;Nager&#10;Karaoké&#10;Tata Jeanine&#10;Se gratter le dos"></textarea>
+        <p class="hint" id="mine-count" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-words-done" type="button">Terminé</button>
+    </div>
+  </section>
+
+  <!-- Règles -->
+  <section class="panel" id="s-rules" hidden>
+    <div class="page-body">
+      <div>
+        <div class="eyebrow">Comment jouer</div>
+        <h2>Règles du jeu</h2>
+      </div>
+      <div class="prose">
+        <p>Chaque équipe joue à tour de rôle. Un joueur tient le téléphone et fait deviner les cartes à ses coéquipiers. Chaque carte trouvée rapporte 1 point.</p>
+        <p><b>Manche 1, décris librement.</b> Tu parles comme tu veux, sans dire le mot ni un morceau du mot. Tu peux passer.</p>
+        <p><b>Manche 2, un seul mot.</b> Un seul mot par carte. Les cartes sont les mêmes qu'en manche 1, donc tout le monde les connaît déjà. Tu peux passer.</p>
+        <p><b>Manche 3, mime.</b> Gestes uniquement, aucun son. Tu peux passer.</p>
+        <p>Les équipes jouent toujours chacune leur tour, même quand le chrono se termine. Si toutes les cartes sont trouvées, la manche s'arrête et c'est l'équipe suivante qui ouvre la manche d'après, avec un chrono complet.</p>
+      </div>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-rules-back" type="button">Retour</button>
+    </div>
+  </section>
+
+  <!-- Introduction de manche -->
+  <section class="panel" id="s-intro" hidden>
+    <div class="page-body">
+      <div>
+        <div class="eyebrow" id="intro-eyebrow"></div>
+        <h2 id="intro-title"></h2>
+      </div>
+      <p class="lead" id="intro-rule"></p>
+      <p class="hint" id="intro-starter"></p>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-intro" type="button">Commencer la manche</button>
+    </div>
+  </section>
+
+  <!-- Prêt ? -->
+  <section class="panel" id="s-ready" hidden>
+    <div class="page-body">
+      <div class="center" style="display:flex;flex-direction:column;gap:12px;align-items:center">
+        <div class="eyebrow" id="ready-eyebrow"></div>
+        <div class="team-badge" id="ready-team"></div>
+        <div class="bigtime" id="ready-time"></div>
+        <p class="lead" id="ready-note"></p>
+      </div>
+      <div class="scores" id="ready-scores"></div>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-ready" type="button">Démarrer le chrono</button>
+      <button class="btn btn-text" id="btn-quit" type="button">Abandonner la partie</button>
+    </div>
+  </section>
+
+  <!-- Jeu : tout tient dans l'écran, les boutons ne bougent jamais -->
+  <section class="panel" id="s-play" hidden>
+    <div class="page-body">
+      <div class="play-head">
+        <div style="min-width:0;display:flex;flex-direction:column;gap:6px">
+          <div class="team-badge" id="play-team"></div>
+          <div class="hint" id="play-rule"></div>
+        </div>
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="track" cx="60" cy="60" r="54"></circle>
+            <circle class="bar" id="ring-bar" cx="60" cy="60" r="54"></circle>
+          </svg>
+          <div class="num" id="ring-num">30</div>
+        </div>
+      </div>
+      <div class="card" id="card" aria-live="polite"><div class="word" id="word"></div></div>
+      <div class="meta">
+        <span id="play-left"></span>
+        <span id="play-found"></span>
+      </div>
+    </div>
+    <div class="page-foot">
+      <div class="actions" id="play-actions">
+        <button class="btn btn-go" id="btn-found" type="button">Trouvé</button>
+        <button class="btn btn-ghost" id="btn-skip" type="button">Passer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fin de tour -->
+  <section class="panel" id="s-turnend" hidden>
+    <div class="page-body">
+      <div>
+        <div class="eyebrow" id="te-eyebrow"></div>
+        <h2 id="te-title"></h2>
+      </div>
+      <div class="team-badge" id="te-team"></div>
+      <div class="field">
+        <span class="lbl" id="te-count"></span>
+        <div class="words" id="te-words"></div>
+        <p class="hint" id="te-hint"></p>
+      </div>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-te" type="button"></button>
+    </div>
+  </section>
+
+  <!-- Fin de manche -->
+  <section class="panel" id="s-roundend" hidden>
+    <div class="page-body">
+      <div>
+        <div class="eyebrow" id="re-eyebrow"></div>
+        <h2>Toutes les cartes sont trouvées</h2>
+      </div>
+      <div class="scores" id="re-scores"></div>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-re" type="button"></button>
+    </div>
+  </section>
+
+  <!-- Résultat -->
+  <section class="panel" id="s-final" hidden>
+    <div class="page-body">
+      <div>
+        <div class="trophy" id="fin-eyebrow"></div>
+        <h1 id="fin-title"></h1>
+      </div>
+      <div class="scores" id="fin-scores"></div>
+    </div>
+    <div class="page-foot">
+      <button class="btn btn-primary" id="btn-again" type="button">Rejouer</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var WORDS = [
+    "Napoléon", "Zinédine Zidane", "Édith Piaf", "Marie Curie", "Albert Einstein", "Molière",
+    "Mozart", "Cléopâtre", "Jeanne d'Arc", "Léonard de Vinci", "Pablo Picasso", "Omar Sy",
+    "Louis de Funès", "Coluche", "Beyoncé", "Michael Jackson", "Elvis Presley", "Charlie Chaplin",
+    "Mickey", "Tintin", "Astérix", "Sherlock Holmes", "Harry Potter", "Dracula",
+    "Pinocchio", "Cendrillon", "Père Noël", "Spider-Man", "Batman", "Shrek",
+    "Yoda", "Mario", "Pikachu", "Cristiano Ronaldo", "Mohamed Ali", "Gandhi",
+    "Victor Hugo", "Charles de Gaulle", "Louis XIV", "Marie-Antoinette", "Christophe Colomb", "Neil Armstrong",
+    "Jacques Brel", "Johnny Hallyday", "Aya Nakamura", "Kylian Mbappé", "Serena Williams", "Usain Bolt",
+    "Zorro", "Robin des Bois", "Lucky Luke", "Blanche-Neige", "Peter Pan", "Le Petit Prince",
+    "Mary Poppins", "James Bond", "Indiana Jones", "Tour Eiffel", "Mont-Saint-Michel", "Statue de la Liberté",
+    "Grande Muraille de Chine", "Pyramides", "Colisée", "Big Ben", "Disneyland", "Mont Blanc",
+    "Côte d'Azur", "Sahara", "Pôle Nord", "Titanic", "Concorde", "Montgolfière",
+    "Métro parisien", "Tour de France", "Coupe du monde", "Jeux olympiques", "Oscars", "Festival de Cannes",
+    "Baguette", "Croissant", "Fondue", "Raclette", "Camembert", "Crêpe",
+    "Macaron", "Escargot", "Sushi", "Pizza", "Barbecue", "Parapluie",
+    "Aspirateur", "Trottinette", "Tire-bouchon", "Sèche-cheveux", "Igloo", "Karaoké",
+    "Marathon", "Tsunami", "Volcan", "Saint-Valentin", "Carnaval", "Déménagement",
+    "Embouteillage", "Ascenseur", "Réveil", "Grève", "Selfie", "Mot de passe",
+    "Réseau social", "Fuseau horaire", "Chasse au trésor", "Feu d'artifice", "Montagnes russes", "Lune de miel",
+    "Pause-café", "Boule à facettes", "Machine à laver", "Fer à repasser", "Cache-cache", "Chaises musicales",
+    "Jeu de l'oie", "Échecs", "Poker", "Pétanque", "Course en sac", "Bataille navale",
+    "Brigitte Bardot", "Gérard Depardieu", "Jean Dujardin", "Audrey Tautou", "Marion Cotillard", "Gad Elmaleh",
+    "Jamel Debbouze", "Céline Dion", "Dalida", "Charles Aznavour", "Serge Gainsbourg", "Claude François",
+    "Stromae", "Angèle", "Mylène Farmer", "Alain Delon", "Jean-Paul Belmondo", "Catherine Deneuve",
+    "Bourvil", "Fernandel", "Mimie Mathy", "Thierry Henry", "Tony Parker", "Teddy Riner",
+    "Rafael Nadal", "Roger Federer", "Lionel Messi", "Michael Jordan", "LeBron James", "Tiger Woods",
+    "Lewis Hamilton", "Zlatan Ibrahimović", "Pelé", "Diego Maradona", "Michel Platini", "Louis Pasteur",
+    "Isaac Newton", "Galilée", "Charles Darwin", "Nikola Tesla", "Stephen Hawking", "Steve Jobs",
+    "Elon Musk", "Bill Gates", "Barack Obama", "Nelson Mandela", "Martin Luther King", "Winston Churchill",
+    "Abraham Lincoln", "Mère Teresa", "Jules César", "Alexandre le Grand", "Attila", "Charlemagne",
+    "Louis XVI", "Robespierre", "Vercingétorix", "Coco Chanel", "Yves Saint Laurent", "Karl Lagerfeld",
+    "Salvador Dalí", "Vincent van Gogh", "Claude Monet", "Frida Kahlo", "Michel-Ange", "Beethoven",
+    "Chopin", "Bob Marley", "Freddie Mercury", "John Lennon", "Madonna", "Rihanna",
+    "Taylor Swift", "Lady Gaga", "Shakira", "Eminem", "Bruce Lee", "Jackie Chan",
+    "Marilyn Monroe", "Audrey Hepburn", "Brad Pitt", "Leonardo DiCaprio", "Tom Cruise", "Will Smith",
+    "Arnold Schwarzenegger", "Sylvester Stallone", "Jim Carrey", "Mister Bean", "Mohamed Salah", "Neymar",
+    "Rocky Balboa", "Terminator", "Joséphine Baker", "Simone Veil", "Lady Diana", "Reine Elizabeth II",
+    "Greta Thunberg", "Pape François", "Dalaï-lama", "Mère Denis", "Oui-Oui", "Obélix",
+    "Milou", "Spirou", "Gaston Lagaffe", "Idéfix", "Capitaine Haddock", "La Belle au bois dormant",
+    "Le Chat Botté", "Le Petit Chaperon rouge", "Hänsel et Gretel", "Alice au pays des merveilles", "Aladin", "Ali Baba",
+    "Sindbad le marin", "Tarzan", "Mowgli", "Simba", "Bambi", "Dumbo",
+    "Winnie l'ourson", "Donald Duck", "Bugs Bunny", "Titeuf", "Dark Vador", "Luke Skywalker",
+    "Gollum", "Gandalf", "Frodon", "Hermione Granger", "Voldemort", "Wonder Woman",
+    "Hulk", "Iron Man", "Captain America", "Le Joker", "Catwoman", "Son Goku",
+    "Naruto", "Sonic", "Lara Croft", "Donkey Kong", "Bob l'éponge", "Homer Simpson",
+    "Scooby-Doo", "Tom et Jerry", "Titi et Grosminet", "Cruella", "La Reine des neiges", "Raiponce",
+    "Le Grinch", "Casper", "Barbie", "Ken", "Jack Sparrow", "Capitaine Crochet",
+    "Le Petit Poucet", "Barbe Bleue", "Don Quichotte", "Quasimodo", "Arsène Lupin", "Hercule Poirot",
+    "Jason Bourne", "Rambo", "Forrest Gump", "E.T.", "Chewbacca", "Wall-E",
+    "Nemo", "Buzz l'Éclair", "Woody", "Olaf", "Groot", "Thanos",
+    "Miss Piggy", "Kermit la grenouille", "Garfield", "Snoopy", "Mafalda", "Oggy et les cafards",
+    "Les Schtroumpfs", "Maya l'abeille", "Heidi", "Candy", "Le Roi Lion", "La Petite Sirène",
+    "Arc de triomphe", "Champs-Élysées", "Le Louvre", "Notre-Dame", "Château de Versailles", "Château de Chambord",
+    "Pont du Gard", "Futuroscope", "Puy du Fou", "Stade de France", "Taj Mahal", "Machu Picchu",
+    "Kilimandjaro", "Everest", "Amazonie", "Chutes du Niagara", "Grand Canyon", "Venise",
+    "New York", "Las Vegas", "Hollywood", "Tokyo", "Pékin", "Sydney",
+    "Rio de Janeiro", "Alcatraz", "Tour de Pise", "Sagrada Familia", "Acropole", "Stonehenge",
+    "Atlantide", "Triangle des Bermudes", "Antarctique", "Mer Morte", "Loch Ness", "Transsibérien",
+    "Orient-Express", "Silicon Valley", "Ibiza", "Maldives", "Tahiti", "Corse",
+    "Bretagne", "Alsace", "Normandie", "Marseille", "Lyon", "Bordeaux",
+    "Toulouse", "Strasbourg", "Mont Fuji", "Angkor Vat", "Petra", "Pompéi",
+    "Cité interdite", "Place Rouge", "Kremlin", "Maison-Blanche", "Empire State Building", "Pont du Golden Gate",
+    "Opéra de Sydney", "Burj Khalifa", "Alhambra", "Sacré-Cœur", "Moulin Rouge", "Cimetière du Père-Lachaise",
+    "Catacombes", "Château de Disney", "Hôtel de ville", "Palais de l'Élysée", "Brosse à dents", "Grille-pain",
+    "Micro-ondes", "Réfrigérateur", "Cafetière", "Mixeur", "Rouleau à pâtisserie", "Poêle",
+    "Cocotte-minute", "Passoire", "Éplucheur", "Ouvre-boîte", "Thermos", "Casque audio",
+    "Télécommande", "Manette de jeu", "Smartphone", "Drone", "Imprimante", "Clavier",
+    "Souris d'ordinateur", "Webcam", "Chargeur", "Lampe de poche", "Bougie", "Allumette",
+    "Briquet", "Boussole", "Jumelles", "Sablier", "Horloge", "Lunettes de soleil",
+    "Cravate", "Nœud papillon", "Écharpe", "Bonnet", "Talons hauts", "Tongs",
+    "Maillot de bain", "Valise", "Sac à dos", "Portefeuille", "Clé USB", "Cadenas",
+    "Marteau", "Tournevis", "Perceuse", "Scie", "Échelle", "Brouette",
+    "Tondeuse", "Râteau", "Arrosoir", "Épouvantail", "Tente", "Hamac",
+    "Cerf-volant", "Yo-yo", "Toupie", "Puzzle", "Poupée", "Ours en peluche",
+    "Château de sable", "Bonhomme de neige", "Luge", "Skis", "Planche à roulettes", "Rollers",
+    "Vélo", "Moto", "Camion", "Tracteur", "Ambulance", "Camion de pompiers",
+    "Hélicoptère", "Fusée", "Sous-marin", "Bateau pirate", "Radeau", "Canoë",
+    "Parachute", "Deltaplane", "Chariot de supermarché", "Distributeur de billets", "Photomaton", "Guirlande",
+    "Piñata", "Gâteau d'anniversaire", "Sapin de Noël", "Crèche", "Citrouille", "Lampe à lave",
+    "Aquarium", "Machine à café", "Fer à cheval", "Trèfle à quatre feuilles", "Miroir", "Balai",
+    "Seau", "Éponge", "Savon", "Rasoir", "Peigne", "Fer à friser",
+    "Vernis à ongles", "Rouge à lèvres", "Parfum", "Bouée", "Palmes", "Tuba",
+    "Raquette", "Filet de pêche", "Canne à pêche", "Épée", "Bouclier", "Couronne",
+    "Trône", "Baguette magique", "Balai de sorcière", "Chaudron", "Lampe magique", "Tapis volant",
+    "Coffre au trésor", "Carte au trésor", "Longue-vue", "Ancre", "Gouvernail", "Phare",
+    "Ratatouille", "Pot-au-feu", "Cassoulet", "Choucroute", "Bouillabaisse", "Quiche lorraine",
+    "Croque-monsieur", "Tarte Tatin", "Éclair au chocolat", "Mille-feuille", "Profiteroles", "Crème brûlée",
+    "Mousse au chocolat", "Galette des rois", "Bûche de Noël", "Pain au chocolat", "Roquefort", "Champagne",
+    "Vin rouge", "Café", "Smoothie", "Barbe à papa", "Pop-corn", "Hot-dog",
+    "Hamburger", "Kebab", "Tacos", "Burrito", "Paella", "Lasagnes",
+    "Spaghetti", "Tiramisu", "Ramen", "Falafel", "Couscous", "Tajine",
+    "Curry", "Nems", "Guacamole", "Fish and chips", "Pancakes", "Gaufre",
+    "Churros", "Chewing-gum", "Sucette", "Cornet de glace", "Kiwi", "Ananas",
+    "Banane", "Cerise", "Pastèque", "Citron", "Artichaut", "Betterave",
+    "Champignon", "Cornichon", "Moutarde", "Ketchup", "Œuf au plat", "Omelette",
+    "Soupe à l'oignon", "Foie gras", "Huîtres", "Moules-frites", "Tartiflette", "Aligot",
+    "Pain perdu", "Pâte à tartiner", "Sirop d'érable", "Confiture", "Miel", "Bonbon",
+    "Réglisse", "Caramel", "Chocolat chaud", "Cocktail", "Bière", "Whisky",
+    "Verre de lait", "Éléphant", "Girafe", "Pingouin", "Kangourou", "Panda",
+    "Koala", "Crocodile", "Hippopotame", "Dauphin", "Requin", "Pieuvre",
+    "Méduse", "Hérisson", "Écureuil", "Paresseux", "Caméléon", "Flamant rose",
+    "Perroquet", "Hibou", "Coq", "Dinosaure", "Licorne", "Dragon",
+    "Yéti", "Sirène", "Vampire", "Fantôme", "Zombie", "Sorcière",
+    "Loup-garou", "Escargot de Bourgogne", "Tortue", "Chameau", "Ours polaire", "Lion",
+    "Tigre", "Singe", "Gorille", "Cheval", "Âne", "Cochon",
+    "Vache", "Mouton", "Chèvre", "Canard", "Poule", "Chat",
+    "Chien", "Hamster", "Lapin", "Abeille", "Papillon", "Araignée",
+    "Fourmi", "Moustique", "Coccinelle", "Baleine", "Phoque", "Pélican",
+    "Aigle", "Autruche", "Paon", "Cigogne", "Pompier", "Astronaute",
+    "Plombier", "Coiffeur", "Dentiste", "Facteur", "Magicien", "Clown",
+    "Funambule", "Cascadeur", "Détective", "Pirate", "Chevalier", "Cowboy",
+    "Ninja", "Gladiateur", "Viking", "Samouraï", "Pharaon", "Boulanger",
+    "Policier", "Infirmière", "Médecin", "Pilote d'avion", "Chef cuisinier", "Serveur",
+    "Photographe", "Journaliste", "Avocat", "Juge", "Professeur", "Maçon",
+    "Électricien", "Jardinier", "Agriculteur", "Berger", "Bûcheron", "Marin",
+    "Peintre", "Sculpteur", "Danseuse", "Chanteur d'opéra", "DJ", "Youtubeur",
+    "Surf", "Ski", "Plongée", "Escalade", "Yoga", "Danse classique",
+    "Breakdance", "Judo", "Boxe", "Tennis de table", "Badminton", "Golf",
+    "Rugby", "Basket", "Handball", "Curling", "Saut à la perche", "Lancer de poids",
+    "Tir à l'arc", "Équitation", "Pêche à la ligne", "Randonnée", "Camping", "Bowling",
+    "Billard", "Fléchettes", "Course de relais", "Saut en parachute", "Saut à l'élastique", "Patinage artistique",
+    "Hockey sur glace", "Natation synchronisée", "Water-polo", "Trampoline", "Gymnastique", "Skateboard",
+    "Escrime", "Sumo", "Lutte", "Haltérophilie", "Triathlon", "Formule 1",
+    "Course de chevaux", "Corrida", "Anniversaire", "Mariage", "Enterrement de vie de garçon", "Remise de diplôme",
+    "Premier rendez-vous", "Réunion de famille", "Vacances", "Soldes", "Rentrée des classes", "Nuit blanche",
+    "Gueule de bois", "Fou rire", "Coup de soleil", "Panne de réveil", "Panne de voiture", "Sieste",
+    "Insomnie", "Chatouilles", "Hoquet", "Bâillement", "Éternuement", "Chair de poule",
+    "Mal de mer", "Cauchemar", "Déjà-vu", "Mensonge", "Secret", "Jalousie",
+    "Timidité", "Nostalgie", "Poisson d'avril", "Quatorze Juillet", "Réveillon du Nouvel An", "Halloween",
+    "Pâques", "Chasse aux œufs", "Mardi gras", "Fête de la musique", "Vide-grenier", "Pique-nique",
+    "Soirée pyjama", "Crémaillère", "Baptême", "Bal masqué", "Dîner aux chandelles", "Cadeau surprise",
+    "Chèque cadeau", "Internet", "Wi-Fi", "Intelligence artificielle", "Robot", "Hologramme",
+    "Emoji", "Hashtag", "Playlist", "Podcast", "Streaming", "Jeu vidéo",
+    "Réalité virtuelle", "Bitcoin", "Paparazzi", "Star de cinéma", "Tapis rouge", "Concert",
+    "Festival de musique", "Boîte de nuit", "Opéra", "Cirque", "Spectacle de magie", "Stand-up",
+    "Télé-réalité", "Jeu télévisé", "Météo", "Journal télévisé", "Feuilleton", "Film d'horreur",
+    "Comédie romantique", "Western", "Dessin animé", "Bande dessinée", "Roman policier", "Karaoké de bureau",
+    "Photo de classe", "Album photo", "Carte postale", "Lettre d'amour", "Bouteille à la mer", "Arc-en-ciel",
+    "Aurore boréale", "Éclipse", "Étoile filante", "Trou noir", "Big Bang", "Système solaire",
+    "Gravité", "Séisme", "Ouragan", "Avalanche", "Tornade", "Inondation",
+    "Canicule", "Brouillard", "Orage", "Foudre", "Banquise", "Récif de corail",
+    "Forêt tropicale", "Cascade", "Geyser", "Grotte", "Désert", "Mirage",
+    "Oasis", "Jungle", "Savane", "Iceberg", "Marée basse", "Lever de soleil",
+    "Pleine lune", "Constellation", "Satellite", "Station spatiale", "Alunissage", "Extraterrestre",
+    "Soucoupe volante", "Machine à remonter le temps", "Nager", "Courir", "Sauter", "Danser",
+    "Chanter", "Dormir", "Pleurer", "Rire", "Crier", "Chuchoter",
+    "Cuisiner", "Éplucher", "Mélanger", "Goûter", "Mâcher", "Avaler",
+    "Boire", "Manger", "Éternuer", "Tousser", "Bâiller", "S'étirer",
+    "Grimper", "Ramper", "Plonger", "Glisser", "Trébucher", "Tomber",
+    "Marcher", "Sprinter", "Boiter", "Frissonner", "Trembler", "Transpirer",
+    "Se gratter", "Se brosser les dents", "Se coiffer", "Se maquiller", "Se raser", "S'habiller",
+    "Se laver", "Prendre une douche", "Applaudir", "Siffler", "Fredonner", "Chatouiller",
+    "Embrasser", "Câliner", "Saluer", "Pointer du doigt", "Hausser les épaules", "Écrire",
+    "Lire", "Dessiner", "Peindre", "Sculpter", "Photographier", "Filmer",
+    "Téléphoner", "Taper au clavier", "Surfer sur internet", "Conduire", "Pédaler", "Ramer",
+    "Naviguer", "Pêcher", "Chasser", "Tirer", "Lancer", "Attraper",
+    "Jongler", "Frapper", "Pousser", "Porter", "Soulever", "Creuser",
+    "Planter", "Arroser", "Tondre", "Balayer", "Passer l'aspirateur", "Repasser",
+    "Plier", "Coudre", "Tricoter", "Bricoler", "Visser", "Clouer",
+    "Peser", "Mesurer", "Compter", "Réfléchir", "Se souvenir", "Oublier",
+    "Rêver", "Espionner", "Se cacher", "Chercher", "Trouver", "Perdre",
+    "Gagner", "Tricher", "Mentir", "Promettre", "Supplier", "Gronder",
+    "Se disputer", "Se réconcilier", "Négocier", "Marchander", "Acheter", "Vendre",
+    "Payer", "Mendier", "Cueillir", "Récolter", "Traire", "Nourrir",
+    "Caresser", "Promener le chien", "Éclabousser", "Flotter", "Couler", "Brûler",
+    "Geler", "Fondre", "Cuire", "Griller", "Mijoter", "Pétrir",
+    "Fouetter", "Verser", "Servir", "Trinquer", "Déguster", "Grignoter",
+    "Mordre", "Lécher", "Cracher", "Roter", "Renifler", "Respirer",
+    "Souffler", "Gonfler", "Éclater", "Déchirer", "Froisser", "Coller",
+    "Découper", "Colorier", "Gribouiller", "Effacer", "Signer", "Voter",
+    "Juger", "Plaider", "Arrêter un voleur", "Menotter", "Poursuivre", "S'évader",
+    "Escalader", "Se faufiler", "Rôder", "Épier", "Surprendre", "Effrayer",
+    "Sursauter", "Fuir", "Se défendre", "Attaquer", "Esquiver", "Combattre",
+    "Boxer", "Lutter", "Dribbler", "Tirer au but", "Smasher", "Pagayer",
+    "Skier", "Patiner", "Planer", "Atterrir", "Décoller", "Piloter",
+    "Hisser les voiles", "Bronzer", "Se baigner", "Construire", "Démolir", "Réparer",
+    "Casser", "Fabriquer", "Inventer", "Découvrir", "Explorer", "Voyager",
+    "Faire du stop", "Faire sa valise", "Déménager", "Ranger", "Jeter", "Recycler",
+    "Nettoyer", "Essuyer", "Laver la vaisselle", "Faire la lessive", "Étendre le linge", "Faire son lit",
+    "Éteindre la lumière", "Allumer", "Frapper à la porte", "Sonner", "Ouvrir", "Fermer",
+    "Verrouiller", "Entrer", "Sortir", "Monter", "Descendre", "Attendre",
+    "Patienter", "S'impatienter", "S'ennuyer", "S'amuser", "Se détendre", "Méditer",
+    "S'entraîner", "Se muscler", "Faire des pompes", "S'échauffer", "Se reposer", "S'endormir",
+    "Ronfler", "Se réveiller", "Rêvasser", "Marcher en dormant", "Hésiter", "Avouer",
+    "Pardonner", "Remercier", "S'excuser", "Féliciter", "Consoler", "Encourager",
+    "Menacer", "Dénoncer", "Chanter faux", "Imiter", "Se moquer", "Se vanter",
+    "Se plaindre", "Râler", "Bouder", "Tricoter une écharpe", "Sculpter une statue", "Remonter sa montre",
+    "Chercher ses clés", "Fouiller", "Cueillir des fleurs", "Éplucher des oignons", "Presser un citron", "Casser un œuf",
+    "Trancher du pain", "Remuer une soupe", "Mettre la table", "Débarrasser", "Cirer ses chaussures", "Nouer ses lacets",
+    "Boutonner sa chemise", "Fermer une fermeture éclair", "Faire un nœud de cravate", "Se couper les ongles", "Se peigner", "Se moucher",
+    "Se pincer", "Se pencher", "Se mettre à genoux", "S'asseoir", "Se lever", "S'allonger",
+    "Se rouler par terre", "Faire la roue", "Faire le poirier", "Faire une pirouette", "Faire un salto", "Faire la planche",
+    "Faire du hula hoop", "Sauter à la corde", "Jouer à la marelle", "Jouer à chat", "Jouer au ballon", "Jouer de la guitare",
+    "Jouer du piano", "Jouer de la batterie", "Jouer du violon", "Jouer de la trompette", "Jouer aux cartes", "Jouer à pile ou face",
+    "Lancer un boomerang", "Lancer un bouquet", "Tirer à la corde", "Tirer un feu d'artifice", "Souffler les bougies", "Couper le gâteau",
+    "Ouvrir un cadeau", "Faire un vœu", "Faire la queue", "Faire du shopping", "Faire un gâteau", "Faire les courses",
+    "Faire la vaisselle", "Faire un câlin", "Faire une grimace", "Faire un clin d'œil", "Faire un selfie", "Faire un appel vidéo",
+    "Faire du vélo", "Faire du ski", "Faire un bonhomme de neige", "Faire un feu de camp", "Monter une tente", "Monter à cheval",
+    "Prendre l'ascenseur", "Garer sa voiture", "Traverser la rue", "Descendre un escalier", "Attendre le bus", "Rater le train",
+    "Perdre ses clés", "Marcher dans une flaque", "Marcher sur un Lego", "Se cogner le petit orteil", "Se coincer le doigt", "Avoir le hoquet",
+    "Avoir peur du noir", "Avoir un fou rire", "Chanter sous la douche", "Danser dans sa cuisine", "Parler en dormant", "Marcher comme un robot",
+    "Voler comme un oiseau", "Lever la main", "Dire au revoir", "Dire bonjour", "Passer la serpillière", "Pousser une porte qui se tire",
+    "Fatigué", "Amoureux", "Jaloux", "Timide", "Fier", "Furieux",
+    "Épuisé", "Affamé", "Assoiffé", "Gêné", "Surpris", "Dégoûté",
+    "Terrifié", "Soulagé", "Ému", "Impatient", "Déçu", "Maladroit",
+    "Distrait", "Têtu", "Radin", "Généreux", "Poli", "Grossier",
+    "Bavard", "Silencieux", "Peureux", "Courageux", "Chanceux", "Malade",
+    "Enrhumé", "Pompette", "Hypnotisé", "Ensorcelé", "Trempé", "Perdu",
+    "Pressé", "Coincé", "Endormi", "Énervé", "Stressé", "Nostalgique",
+    "Rapide", "Lent", "Géant", "Minuscule", "Lourd", "Léger",
+    "Glissant", "Pointu", "Collant", "Brûlant", "Mouillé", "Sale",
+    "Propre", "Ivre de joie", "Mort de rire", "Tout excité", "Plein aux as", "Fauché",
+    "Lentement", "Vite", "Discrètement", "Silencieusement", "Chaise", "Table",
+    "Lit", "Canapé", "Fenêtre", "Porte", "Escalier", "Pont",
+    "Tunnel", "Moulin à vent", "Éolienne", "Bicyclette", "Tricycle", "Balançoire",
+    "Toboggan", "Manège", "Grande roue", "Château gonflable", "Piscine", "Plage",
+    "Parasol", "Serviette de plage", "Crème solaire", "Glacière", "Guitare", "Piano",
+    "Violon", "Trompette", "Batterie", "Tambour", "Flûte", "Harpe",
+    "Accordéon", "Micro", "Chef d'orchestre", "Loupe", "Microscope", "Télescope",
+    "Stéthoscope", "Seringue", "Béquilles", "Fauteuil roulant", "Plâtre", "Pansement",
+    "Masque", "Gants de boxe", "Casque de moto", "Gilet de sauvetage", "Ceinture de sécurité", "Feu rouge",
+    "Passage piéton", "Panneau stop", "Péage", "Parking", "Station-service", "Gare",
+    "Aéroport", "Passeport", "Billet d'avion", "Hôtel", "Restaurant", "Boulangerie",
+    "Marché", "Supermarché", "Pharmacie", "Bibliothèque", "École", "Hôpital",
+    "Cinéma", "Théâtre", "Musée", "Zoo", "Parc d'attractions", "Stade",
+    "Gymnase", "Cathédrale", "Château fort", "Ferme", "Poulailler", "Potager",
+    "Serre", "Cabane dans les arbres", "Tipi", "Chalet", "Gratte-ciel", "Pont-levis",
+    "Labyrinthe", "Ombre", "Écho", "Vent", "Neige", "Pluie",
+    "Soleil", "Lune", "Étoile", "Nuage", "Boule de neige", "Flaque",
+    "Sable mouvant", "Trampoline géant", "Marionnette", "Statue vivante", "Mime", "Ventriloque",
+    "Hypnotiseur", "Avaleur de sabres", "Dompteur de lions", "Roi", "Reine", "Princesse",
+    "Prince", "Fée", "Ogre", "Troll", "Gnome", "Robot de cuisine",
+    "Aspirateur robot", "Trottinette électrique", "Grille de loto", "Ticket à gratter", "Machine à sous", "Dés",
+    "Jeu de cartes", "Dominos", "Mikado", "Baby-foot", "Flipper"
+  ];
+
+  var ROUNDS = [
+    { title: "Décris librement", rule: "Fais deviner le mot avec des phrases. Interdit de dire le mot ou un morceau du mot. Tu peux passer.", short: "Décris librement", skip: true },
+    { title: "Un seul mot", rule: "Un seul mot par carte. Ce sont les mêmes cartes qu'en manche 1, tout le monde les connaît déjà. Tu peux passer.", short: "Un seul mot", skip: true },
+    { title: "Mime", rule: "Gestes uniquement, aucun son ni aucun mot. Tu peux passer.", short: "Mime", skip: true }
+  ];
+
+  var COLORS = ["#5aa2ff", "#ff7a90", "#ffc857", "#5ee0b5"];
+  var RING_LEN = 339.292;
+
+  function $(s) { return document.querySelector(s); }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function plural(n, one, many) { return n + " " + (n > 1 ? many : one); }
+
+  var SCREENS = ["home", "teams", "options", "words", "rules", "intro", "ready", "play", "turnend", "roundend", "final"];
+  var OUTSIDE_GAME = { home: 1, teams: 1, options: 1, words: 1, rules: 1, final: 1 };
+  var HASHES = { home: "accueil", teams: "equipes", options: "reglages", words: "mes-mots", rules: "regles" };
+  var current = "home";
+
+  function show(name) {
+    current = name;
+    SCREENS.forEach(function (n) { $("#s-" + n).hidden = n !== name; });
+    var panel = $("#s-" + name);
+    panel.classList.remove("enter");
+    void panel.offsetWidth;
+    panel.classList.add("enter");
+    if (panel.firstElementChild) panel.firstElementChild.scrollTop = 0;
+    var chip = $("#round-chip");
+    if (OUTSIDE_GAME[name]) { chip.hidden = true; }
+    else { chip.hidden = false; chip.textContent = "Manche " + (state.round + 1) + " sur 3"; }
+    // Les pages de préparation ont chacune leur adresse : le bouton retour du navigateur fonctionne
+    try { if (HASHES[name] && location.hash !== "#" + HASHES[name]) location.hash = HASHES[name]; } catch (e) { }
+  }
+
+  function onHashChange() {
+    var h = "";
+    try { h = location.hash.replace("#", ""); } catch (e) { }
+    for (var k in HASHES) {
+      if (HASHES[k] === h && HASHES[current] && k !== current) { show(k); return; }
+    }
+  }
+
+  /* ---------- Son (après un clic seulement) ---------- */
+  var audio = null;
+  function initAudio() {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+    } catch (e) { audio = null; }
+  }
+  function beep(freq, dur, vol, type) {
+    if (!audio) return;
+    try {
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.value = vol || 0.12;
+      o.connect(g); g.connect(audio.destination);
+      var t = audio.currentTime;
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur);
+    } catch (e) { /* le son est facultatif */ }
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
+
+  /* ---------- État ---------- */
+  var state = {
+    settings: { teams: 2, cards: 30, seconds: 30 },
+    notice: "",
+    names: ["", "", "", ""],
+    teams: [], allCards: [], deck: [],
+    round: 0, turn: 0, carry: null,
+    timeLeft: 30, endAt: 0, timer: null, total: 30,
+    found: [], roundOver: false, wake: null
+  };
+
+  function restoreNames() {
+    try {
+      var saved = JSON.parse(localStorage.getItem("trio-chrono-names") || "null");
+      if (Array.isArray(saved)) state.names = saved.slice(0, 4).concat(["", "", "", ""]).slice(0, 4);
+    } catch (e) { }
+  }
+  function saveNames() {
+    try { localStorage.setItem("trio-chrono-names", JSON.stringify(state.names)); } catch (e) { }
+  }
+
+  /* ---------- Réglages ---------- */
+  function bindSeg(id, key, cb) {
+    var box = $(id);
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      state.settings[key] = Number(b.getAttribute("data-v"));
+      Array.prototype.forEach.call(box.children, function (c) {
+        c.setAttribute("aria-pressed", c === b ? "true" : "false");
+      });
+      if (cb) cb();
+    });
+  }
+
+  function renderTeamInputs() {
+    var box = $("#team-names");
+    box.textContent = "";
+    box.appendChild(el("span", "lbl", "Noms des équipes"));
+    for (var i = 0; i < state.settings.teams; i++) {
+      (function (i) {
+        var wrap = el("div", "team-input");
+        var dot = el("span", "dot"); dot.style.background = COLORS[i];
+        var inp = document.createElement("input");
+        inp.type = "text"; inp.id = "team-" + i; inp.maxLength = 22;
+        inp.placeholder = "Équipe " + (i + 1);
+        inp.value = state.names[i] || "";
+        inp.setAttribute("aria-label", "Nom de l'équipe " + (i + 1));
+        inp.addEventListener("input", function () { state.names[i] = inp.value; saveNames(); });
+        wrap.appendChild(dot); wrap.appendChild(inp);
+        box.appendChild(wrap);
+      })(i);
+    }
+  }
+
+  /* ---------- Sources de cartes ---------- */
+  var MINE_KEY = "trio-chrono-mine";
+
+  function cleanWord(w) {
+    return String(w).replace(/^\s*(?:[-•*]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim();
+  }
+  function parseWords(text) {
+    var out = [], seen = {};
+    String(text || "").split(/[\n\r;,\t]+/).forEach(function (raw) {
+      var w = cleanWord(raw);
+      if (w.length < 2 || w.length > 40) return;
+      var k = w.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true; out.push(w);
+    });
+    return out;
+  }
+  function uniqWords(list, skip) {
+    var out = [], seen = {};
+    (skip || []).forEach(function (w) { seen[w.toLowerCase()] = true; });
+    list.forEach(function (w) {
+      var k = w.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true; out.push(w);
+    });
+    return out;
+  }
+  function updateMineCount() {
+    var n = parseWords($("#custom-words").value).length;
+    $("#mine-count").textContent = n === 0 ? "Aucun mot ajouté pour l'instant."
+      : plural(n, "mot reconnu", "mots reconnus") + ".";
+    $("#mine-badge").textContent = n === 0 ? "" : "· " + n;
+  }
+  function restoreMine() {
+    try { var t = localStorage.getItem(MINE_KEY); if (t) $("#custom-words").value = t; } catch (e) { }
+  }
+  function saveMine() {
+    try { localStorage.setItem(MINE_KEY, $("#custom-words").value); } catch (e) { }
+  }
+  function hint(text) {
+    var h = $("#src-hint");
+    h.textContent = text;
+    h.hidden = !text;
+  }
+
+  // Mots du service en ligne. Renvoie une liste vide si le service est injoignable.
+  function loadApiWords(n) {
+    if (typeof fetch !== "function") return Promise.resolve([]);
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, 4000);
+    return fetch("https://random-word-api.herokuapp.com/word?lang=fr&number=" + n, controller ? { signal: controller.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (list) {
+        clearTimeout(timer);
+        if (!Array.isArray(list)) return [];
+        return list
+          .filter(function (w) { return typeof w === "string" && /^[a-zàâäçéèêëîïôöùûüœæ'-]{4,14}$/i.test(w); })
+          .map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); });
+      })
+      .catch(function () { clearTimeout(timer); return []; });
+  }
+
+  // Tirage au sort pondéré : chaque mot reçoit un score aléatoire, on garde les meilleurs.
+  // Un poids plus fort donne plus de chances de sortir.
+  function drawCards(groups, count) {
+    var seen = {}, items = [];
+    groups.forEach(function (g) {
+      g.words.forEach(function (w) {
+        var k = w.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = true;
+        items.push({ w: w, key: Math.pow(Math.random(), 1 / g.weight) });
+      });
+    });
+    items.sort(function (a, b) { return b.key - a.key; });
+    return items.slice(0, count).map(function (x) { return x.w; });
+  }
+
+  function launch(mine, api) {
+    var cards = drawCards([
+      { words: mine, weight: 12 },
+      { words: api, weight: 5 },
+      { words: WORDS, weight: 1 }
+    ], state.settings.cards);
+    if (cards.length < 4) { hint("Pas assez de cartes pour jouer."); return; }
+    hint("");
+    var n = state.settings.teams;
+    state.teams = [];
+    for (var i = 0; i < n; i++) {
+      state.teams.push({
+        name: (state.names[i] || "").trim() || "Équipe " + (i + 1),
+        color: COLORS[i], rounds: [0, 0, 0], total: 0
+      });
+    }
+    state.allCards = cards;
+    state.notice = "";
+    state.round = 0; state.turn = 0; state.carry = null;
+    beginRound();
+  }
+
+  function startGame() {
+    initAudio();
+    var mine = parseWords($("#custom-words").value);
+    var btn = $("#btn-start");
+    btn.disabled = true;
+    btn.textContent = "Préparation des cartes…";
+    loadApiWords(80).then(function (api) {
+      btn.disabled = false;
+      btn.textContent = "Lancer la partie";
+      launch(mine, api);
+    });
+  }
+
+  /* ---------- Manches ---------- */
+  function teamBadge(node, team) {
+    node.textContent = "";
+    var dot = el("span", "dot"); dot.style.background = team.color;
+    node.appendChild(dot);
+    node.appendChild(el("span", null, team.name));
+  }
+
+  function beginRound() {
+    state.deck = shuffle(state.allCards.slice());
+    var r = ROUNDS[state.round];
+    $("#intro-eyebrow").textContent = "Manche " + (state.round + 1) + " sur 3 · " + plural(state.deck.length, "carte", "cartes");
+    $("#intro-title").textContent = r.title;
+    $("#intro-rule").textContent = r.rule;
+    var team = state.teams[state.turn];
+    var starter = team.name + " commence.";
+    $("#intro-starter").textContent = starter + (state.round === 0 && state.notice ? " " + state.notice : "");
+    show("intro");
+  }
+
+  function renderScores(box, opts) {
+    box.textContent = "";
+    var list = state.teams.map(function (t, i) { return { t: t, i: i }; });
+    if (opts && opts.sort) list.sort(function (a, b) { return b.t.total - a.t.total; });
+    var best = Math.max.apply(null, state.teams.map(function (t) { return t.total; }));
+    list.forEach(function (x, idx) {
+      var row = el("div", "score-row" + (opts && opts.highlight && x.t.total === best && best > 0 ? " first" : ""));
+      if (opts && opts.rank) row.appendChild(el("span", "rank", String(idx + 1)));
+      var dot = el("span", "dot"); dot.style.background = x.t.color;
+      row.appendChild(dot);
+      var name = el("div", "name", x.t.name);
+      if (opts && opts.detail) {
+        name.appendChild(document.createElement("br"));
+        name.appendChild(el("span", "sub", "M1 " + x.t.rounds[0] + " · M2 " + x.t.rounds[1] + " · M3 " + x.t.rounds[2]));
+      }
+      row.appendChild(name);
+      if (opts && opts.gain) row.appendChild(el("span", "gain", "+" + x.t.rounds[state.round]));
+      row.appendChild(el("span", "pts", String(x.t.total)));
+      box.appendChild(row);
+    });
+  }
+
+  function goReady() {
+    var team = state.teams[state.turn];
+    state.timeLeft = state.settings.seconds;
+    state.total = state.settings.seconds;
+    $("#ready-eyebrow").textContent = "Passe le téléphone à un joueur de";
+    teamBadge($("#ready-team"), team);
+    var t = $("#ready-time");
+    t.textContent = "";
+    t.appendChild(document.createTextNode(String(state.timeLeft)));
+    t.appendChild(el("small", null, "s"));
+    $("#ready-note").textContent = "Les autres joueurs de l'équipe ne regardent pas l'écran.";
+    renderScores($("#ready-scores"), {});
+    resetQuit();
+    show("ready");
+  }
+
+  /* ---------- Tour de jeu ---------- */
+  function startTurn() {
+    initAudio();
+    var r = ROUNDS[state.round];
+    var team = state.teams[state.turn];
+    state.found = [];
+    state.roundOver = false;
+    teamBadge($("#play-team"), team);
+    $("#play-rule").textContent = "Manche " + (state.round + 1) + " · " + r.short;
+    $("#btn-skip").hidden = !r.skip;
+    $("#play-actions").className = r.skip ? "actions two" : "actions";
+    state.endAt = Date.now() + state.timeLeft * 1000;
+    showCard(false);
+    show("play");
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request("screen").then(function (l) { state.wake = l; }, function () { });
+      }
+    } catch (e) { }
+    clearInterval(state.timer);
+    tick();
+    state.timer = setInterval(tick, 100);
+  }
+
+  function showCard(animate) {
+    $("#word").textContent = state.deck[0];
+    var c = $("#card");
+    c.classList.remove("pop");
+    if (animate) { void c.offsetWidth; c.classList.add("pop"); }
+    $("#play-left").textContent = plural(state.deck.length, "carte restante", "cartes restantes");
+    $("#play-found").textContent = plural(state.found.length, "trouvée", "trouvées") + " ce tour";
+    $("#btn-skip").disabled = state.deck.length < 2;
+  }
+
+  var lastWhole = -1;
+  function tick() {
+    var rem = (state.endAt - Date.now()) / 1000;
+    if (rem <= 0) { finishTurn("time"); return; }
+    var whole = Math.ceil(rem);
+    $("#ring-num").textContent = String(whole);
+    $("#ring-bar").style.strokeDashoffset = String(RING_LEN * (1 - Math.min(1, rem / state.total)));
+    var ring = $("#ring");
+    ring.className = "ring" + (rem <= 5 ? " crit" : rem <= 10 ? " low" : "");
+    if (whole !== lastWhole) {
+      lastWhole = whole;
+      if (whole <= 5) beep(660, 0.08, 0.08, "square");
+    }
+  }
+
+  function onFound() {
+    var team = state.teams[state.turn];
+    var word = state.deck.shift();
+    state.found.push(word);
+    team.rounds[state.round]++;
+    team.total++;
+    beep(880, 0.12, 0.12); buzz(25);
+    if (state.deck.length === 0) { finishTurn("empty"); return; }
+    showCard(true);
+  }
+
+  function onSkip() {
+    if (state.deck.length < 2) return;
+    state.deck.push(state.deck.shift());
+    beep(330, 0.08, 0.08);
+    showCard(true);
+  }
+
+  function finishTurn(reason) {
+    clearInterval(state.timer);
+    lastWhole = -1;
+    try { if (state.wake) { state.wake.release(); state.wake = null; } } catch (e) { }
+    var rem = Math.max(0, (state.endAt - Date.now()) / 1000);
+    if (reason === "time") {
+      if (state.deck.length > 1) state.deck.push(state.deck.shift());
+      state.carry = null;
+      state.roundOver = false;
+      beep(200, 0.5, 0.18, "sawtooth"); buzz(300);
+    } else {
+      state.roundOver = true;
+      state.carry = null;
+      beep(988, 0.25, 0.14);
+    }
+    renderTurnEnd();
+  }
+
+  function renderTurnEnd() {
+    var team = state.teams[state.turn];
+    $("#te-eyebrow").textContent = "Manche " + (state.round + 1) + " sur 3";
+    $("#te-title").textContent = state.roundOver ? "Plus aucune carte !" : "Temps écoulé !";
+    teamBadge($("#te-team"), team);
+    $("#te-count").textContent = state.found.length === 0
+      ? "Aucune carte trouvée ce tour"
+      : plural(state.found.length, "carte trouvée", "cartes trouvées") + " ce tour";
+    var box = $("#te-words");
+    box.textContent = "";
+    state.found.forEach(function (w, i) {
+      if (state.roundOver) { box.appendChild(el("span", "word-chip", w)); return; }
+      var b = el("button", "word-chip", w);
+      b.type = "button";
+      b.setAttribute("aria-label", "Annuler « " + w + " »");
+      b.addEventListener("click", function () { retract(i); });
+      box.appendChild(b);
+    });
+    $("#te-hint").textContent = state.found.length > 0 && !state.roundOver
+      ? "Une carte a été comptée par erreur ? Touche-la pour la remettre dans la pile."
+      : "";
+    var next = state.teams[(state.turn + 1) % state.teams.length];
+    $("#btn-te").textContent = state.roundOver ? "Voir les scores" : "Au tour de " + next.name;
+    show("turnend");
+  }
+
+  function retract(i) {
+    var team = state.teams[state.turn];
+    var w = state.found.splice(i, 1)[0];
+    state.deck.unshift(w);
+    team.rounds[state.round]--;
+    team.total--;
+    renderTurnEnd();
+  }
+
+  function afterTurn() {
+    state.turn = (state.turn + 1) % state.teams.length;
+    if (state.roundOver) { renderRoundEnd(); return; }
+    goReady();
+  }
+
+  function renderRoundEnd() {
+    $("#re-eyebrow").textContent = "Fin de la manche " + (state.round + 1) + " sur 3";
+    renderScores($("#re-scores"), { gain: true, highlight: true });
+    $("#btn-re").textContent = state.round < 2
+      ? "Manche " + (state.round + 2) + " : " + ROUNDS[state.round + 1].title
+      : "Voir le classement";
+    show("roundend");
+  }
+
+  function afterRound() {
+    if (state.round < 2) { state.round++; beginRound(); }
+    else renderFinal();
+  }
+
+  function renderFinal() {
+    var best = Math.max.apply(null, state.teams.map(function (t) { return t.total; }));
+    var winners = state.teams.filter(function (t) { return t.total === best; });
+    $("#fin-eyebrow").textContent = winners.length > 1 ? "Égalité" : "Victoire";
+    $("#fin-title").textContent = winners.length > 1
+      ? winners.map(function (t) { return t.name; }).join(" et ")
+      : winners[0].name + " gagne la partie";
+    renderScores($("#fin-scores"), { sort: true, rank: true, detail: true, highlight: true });
+    show("final");
+  }
+
+  /* ---------- Abandon (deux appuis, sans boîte de dialogue) ---------- */
+  var quitTimer = null;
+  function resetQuit() {
+    clearTimeout(quitTimer);
+    var b = $("#btn-quit");
+    b.textContent = "Abandonner la partie";
+    b.setAttribute("data-armed", "");
+  }
+  function onQuit() {
+    var b = $("#btn-quit");
+    if (b.getAttribute("data-armed")) { resetQuit(); show("home"); return; }
+    b.setAttribute("data-armed", "1");
+    b.textContent = "Appuie encore pour confirmer";
+    quitTimer = setTimeout(resetQuit, 3500);
+  }
+
+  /* ---------- Branchements ---------- */
+  restoreNames();
+  try { window.addEventListener("hashchange", onHashChange); } catch (e) { }
+  bindSeg("#seg-teams", "teams", renderTeamInputs);
+  bindSeg("#seg-cards", "cards");
+  bindSeg("#seg-time", "seconds");
+  renderTeamInputs();
+
+  restoreMine();
+  updateMineCount();
+  $("#custom-words").addEventListener("input", function () { updateMineCount(); saveMine(); });
+
+  $("#btn-start").addEventListener("click", startGame);
+  $("#btn-intro").addEventListener("click", goReady);
+  $("#btn-ready").addEventListener("click", startTurn);
+  $("#btn-found").addEventListener("click", onFound);
+  $("#btn-skip").addEventListener("click", onSkip);
+  $("#btn-te").addEventListener("click", afterTurn);
+  $("#btn-re").addEventListener("click", afterRound);
+  $("#btn-quit").addEventListener("click", onQuit);
+  $("#btn-again").addEventListener("click", function () { renderTeamInputs(); show("home"); });
+
+  /* Navigation entre les pages de préparation */
+  function go(btn, page) { $(btn).addEventListener("click", function () { show(page); }); }
+  go("#btn-new", "teams");
+  go("#btn-open-words", "words");
+  go("#btn-open-rules", "rules");
+  go("#btn-teams-next", "options");
+  go("#btn-teams-back", "home");
+  go("#btn-options-back", "teams");
+  go("#btn-words-done", "home");
+  go("#btn-rules-back", "home");
+})();
+</script>
+
+</body></html>
